@@ -1,0 +1,106 @@
+[gd_scene load_steps=10 format=3]
+
+[ext_resource path="res://Assets/Scripts/Mira.gd" type="Script" id="1_mira_script"]
+[ext_resource path="res://Assets/Scripts/Sintia.gd" type="Script" id="2_sintia_script"]
+[ext_resource path="res://Assets/Scripts/EthicsSystem.gd" type="Script" id="3_ethics_script"]
+[ext_resource type="PackedScene" path="res://Assets/Scenes/UI/TouchControls.tscn" id="4_touch"]
+[ext_resource type="PackedScene" path="res://Assets/Scenes/UI/ObjectiveHUD.tscn" id="5_objective"]
+
+[sub_resource type="BoxMesh" id="FloorMesh"]
+size = Vector3(40, 0.2, 40)
+
+[sub_resource type="BoxShape3D" id="FloorShape"]
+size = Vector3(40, 0.2, 40)
+
+[sub_resource type="CapsuleMesh" id="ActorMesh"]
+radius = 0.35
+height = 1.8
+
+[sub_resource type="StandardMaterial3D" id="PlayerMaterial"]
+albedo_color = Color(0.2, 0.75, 0.85, 1)
+
+[sub_resource type="StandardMaterial3D" id="MiraMaterial"]
+albedo_color = Color(0.9, 0.2, 0.3, 1)
+
+[sub_resource type="BoxMesh" id="ColumnMesh"]
+size = Vector3(0.7, 4, 0.7)
+
+[sub_resource type="StandardMaterial3D" id="ColumnMaterial"]
+albedo_color = Color(0.18, 0.2, 0.25, 1)
+
+[sub_resource type="CapsuleShape3D" id="CapsuleShape3D_1"]
+radius = 0.35
+height = 1.8
+
+[sub_resource type="Environment" id="MetroEnvironment"]
+background_mode = 1
+background_color = Color(0.05, 0.05, 0.08, 1)
+ambient_light_source = 2
+ambient_light_color = Color(0.2, 0.2, 0.25, 1)
+ambient_light_energy = 0.8
+
+[node name="MetroStation" type="Node3D"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+
+[node name="Floor" type="StaticBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.1, 0)
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Floor"]
+shape = SubResource("FloorShape")
+
+[node name="MeshInstance3D" type="MeshInstance3D" parent="Floor"]
+mesh = SubResource("FloorMesh")
+
+[node name="ColumnLeft" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -5, 2, -8)
+mesh = SubResource("ColumnMesh")
+surface_material_override/0 = SubResource("ColumnMaterial")
+
+[node name="ColumnRight" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5, 2, -8)
+mesh = SubResource("ColumnMesh")
+surface_material_override/0 = SubResource("ColumnMaterial")
+
+[node name="PlayerStart" type="Marker3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1, 0)
+
+[node name="Sintia" type="CharacterBody3D" parent="." groups=["player"]]
+script = ExtResource("2_sintia_script")
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1, 0)
+
+[node name="CollisionShapeSintia" type="CollisionShape3D" parent="Sintia"]
+shape = SubResource("CapsuleShape3D_1")
+
+[node name="MeshInstance3D" type="MeshInstance3D" parent="Sintia"]
+mesh = SubResource("ActorMesh")
+surface_material_override/0 = SubResource("PlayerMaterial")
+
+[node name="Camera3D" type="Camera3D" parent="Sintia"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.5, 4.5)
+rotation = Vector3(-0.18, 0, 0)
+current = true
+
+[node name="Mira" type="CharacterBody3D" parent="." groups=["mira"]]
+script = ExtResource("1_mira_script")
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2, 1, -6)
+
+[node name="CollisionShapeMira" type="CollisionShape3D" parent="Mira"]
+shape = SubResource("CapsuleShape3D_1")
+
+[node name="MeshInstance3D" type="MeshInstance3D" parent="Mira"]
+mesh = SubResource("ActorMesh")
+surface_material_override/0 = SubResource("MiraMaterial")
+
+[node name="TouchControls" parent="." instance=ExtResource("4_touch")]
+
+[node name="ObjectiveHUD" parent="." instance=ExtResource("5_objective")]
+objective = "METRÔ  •  Evite Mira e explore a estação"
+
+[node name="DirectionalLight" type="DirectionalLight3D" parent="."]
+transform = Transform3D(0.57735, -0.57735, -0.57735, 0.0, 0.7071, 0.7071, 0.0, 0.7071, -0.7071, 0, 5, 0)
+
+[node name="EthicsSystem" type="Node" parent="."]
+script = ExtResource("3_ethics_script")
+
+[node name="AmbientLight" type="WorldEnvironment" parent="."]
+environment = SubResource("MetroEnvironment")

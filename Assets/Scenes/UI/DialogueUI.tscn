@@ -1,0 +1,58 @@
+[gd_scene load_steps=2 format=3 uid="uid://dialogue_ui"]
+
+[ext_resource path="res://Assets/Scripts/DialogueUI.gd" type="Script" id="1_dialogue_script"]
+
+[node name="DialogueUI" type="CanvasLayer"]
+script = ExtResource("1_dialogue_script")
+
+[node name="DialoguePanel" type="Control" parent="."]
+anchor_preset = 15
+anchor_left = 0.1
+anchor_top = 0.7
+anchor_right = 0.9
+anchor_bottom = 0.95
+margin_left = 0
+margin_top = 0
+margin_right = 0
+margin_bottom = 0
+
+[node name="NPCNameLabel" type="Label" parent="DialoguePanel"]
+anchor_preset = 7
+anchor_left = 0.05
+anchor_top = 0.05
+anchor_right = 0.95
+anchor_bottom = 0.2
+text = ""
+
+[node name="DialogueTextLabel" type="Label" parent="DialoguePanel"]
+anchor_preset = 7
+anchor_left = 0.05
+anchor_top = 0.2
+anchor_right = 0.95
+anchor_bottom = 0.7
+text = ""
+
+[node name="ChoiceContainer" type="VBoxContainer" parent="DialoguePanel"]
+anchor_preset = 7
+anchor_left = 0.05
+anchor_top = 0.7
+anchor_right = 0.95
+anchor_bottom = 0.95
+
+[node name="ChoiceLie" type="Button" parent="DialoguePanel/ChoiceContainer"]
+text = "Mentir"
+visible = false
+
+[node name="ChoiceOmit" type="Button" parent="DialoguePanel/ChoiceContainer"]
+text = "Omitir"
+visible = false
+
+[node name="ChoiceTruth" type="Button" parent="DialoguePanel/ChoiceContainer"]
+text = "Dizer a verdade"
+visible = false
+
+[node name="CloseButton" type="Button" parent="DialoguePanel"]
+text = "Fechar"
+visible = false
+
+[connection signal="pressed" from="CloseButton" to="." method="close_dialogue"]

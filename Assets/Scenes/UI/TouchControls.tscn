@@ -1,0 +1,44 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://Assets/Scripts/TouchControls.gd" id="1_script"]
+
+[node name="TouchControls" type="CanvasLayer"]
+script = ExtResource("1_script")
+
+[node name="Controls" type="HBoxContainer" parent="."]
+anchors_preset = 12
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 24.0
+offset_top = -112.0
+offset_right = -24.0
+offset_bottom = -16.0
+theme_override_constants/separation = 12
+
+[node name="MoveLeft" type="Button" parent="Controls"]
+custom_minimum_size = Vector2(84, 84)
+text = "◀"
+
+[node name="MoveRight" type="Button" parent="Controls"]
+custom_minimum_size = Vector2(84, 84)
+text = "▶"
+
+[node name="MoveUp" type="Button" parent="Controls"]
+custom_minimum_size = Vector2(84, 84)
+text = "▲"
+
+[node name="MoveDown" type="Button" parent="Controls"]
+custom_minimum_size = Vector2(84, 84)
+text = "▼"
+
+[node name="Spacer" type="Control" parent="Controls"]
+size_flags_horizontal = 3
+
+[node name="Analyze" type="Button" parent="Controls"]
+custom_minimum_size = Vector2(110, 84)
+text = "Analisar"
+
+[node name="Interact" type="Button" parent="Controls"]
+custom_minimum_size = Vector2(110, 84)
+text = "Interagir"

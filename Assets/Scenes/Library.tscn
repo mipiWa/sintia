@@ -1,0 +1,172 @@
+[gd_scene load_steps=30 format=3 uid="uid://library_scene"]
+
+[ext_resource path="res://Assets/Scripts/Sintia.gd" type="Script" id="1_sintia_script"]
+[ext_resource path="res://Assets/Scripts/EthicsSystem.gd" type="Script" id="2_ethics_script"]
+[ext_resource path="res://Assets/Scripts/EliasBody.gd" type="Script" id="3_elias_script"]
+[ext_resource path="res://Assets/Scripts/SyncAnalysisMode.gd" type="Script" id="4_sync_script"]
+[ext_resource path="res://Assets/Scripts/CircuitPuzzle.gd" type="Script" id="8_circuit_script"]
+[ext_resource path="res://Assets/Scripts/CircuitBreakerPanel.gd" type="Script" id="9_breaker_script"]
+[ext_resource path="res://Assets/Scenes/UI/DialogueUI.tscn" type="PackedScene" id="5_dialogue"]
+[ext_resource path="res://Assets/Scenes/UI/SyncHUD.tscn" type="PackedScene" id="6_sync_hud"]
+[ext_resource path="res://Assets/Scenes/UI/CircuitPuzzleUI.tscn" type="PackedScene" id="7_circuit_puzzle"]
+[ext_resource type="Script" path="res://Assets/Scripts/Library.gd" id="10_library_script"]
+[ext_resource type="PackedScene" path="res://Assets/Scenes/UI/TouchControls.tscn" id="11_touch"]
+[ext_resource type="PackedScene" path="res://Assets/Scenes/UI/ObjectiveHUD.tscn" id="12_objective"]
+
+[sub_resource type="BoxMesh" id="FloorMesh"]
+size = Vector3(20, 0.2, 20)
+
+[sub_resource type="BoxShape3D" id="FloorShape"]
+size = Vector3(20, 0.2, 20)
+
+[sub_resource type="CapsuleMesh" id="PlayerMesh"]
+radius = 0.35
+height = 1.8
+
+[sub_resource type="SphereMesh" id="EliasMesh"]
+radius = 0.4
+
+[sub_resource type="BoxMesh" id="PanelMesh"]
+size = Vector3(1, 1, 0.3)
+
+[sub_resource type="BoxMesh" id="WallMesh"]
+size = Vector3(20, 4, 0.4)
+
+[sub_resource type="BoxMesh" id="ShelfMesh"]
+size = Vector3(4, 3, 0.5)
+
+[sub_resource type="StandardMaterial3D" id="FloorMaterial"]
+albedo_color = Color(0.12, 0.15, 0.2, 1)
+
+[sub_resource type="StandardMaterial3D" id="PlayerMaterial"]
+albedo_color = Color(0.2, 0.75, 0.85, 1)
+
+[sub_resource type="StandardMaterial3D" id="EliasMaterial"]
+albedo_color = Color(0.65, 0.25, 0.25, 1)
+
+[sub_resource type="StandardMaterial3D" id="PanelMaterial"]
+albedo_color = Color(0.9, 0.55, 0.15, 1)
+
+[sub_resource type="StandardMaterial3D" id="WallMaterial"]
+albedo_color = Color(0.08, 0.09, 0.13, 1)
+
+[sub_resource type="StandardMaterial3D" id="ShelfMaterial"]
+albedo_color = Color(0.25, 0.15, 0.1, 1)
+
+[sub_resource type="Environment" id="Environment_1"]
+background_mode = 1
+background_color = Color(0.1, 0.1, 0.12, 1)
+ambient_light_color = Color(0.3, 0.3, 0.35, 1)
+ambient_light_energy = 1.0
+ambient_light_source = 2
+
+[sub_resource type="CapsuleShape3D" id="CapsuleShape3D_1"]
+radius = 0.35
+height = 1.8
+
+[sub_resource type="SphereShape3D" id="SphereShape3D_1"]
+radius = 0.4
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_1"]
+size = Vector3(1, 1, 1)
+
+[node name="Library" type="Node3D"]
+script = ExtResource("10_library_script")
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+
+[node name="Floor" type="StaticBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.1, 0)
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Floor"]
+shape = SubResource("FloorShape")
+
+[node name="MeshInstance3D" type="MeshInstance3D" parent="Floor"]
+mesh = SubResource("FloorMesh")
+surface_material_override/0 = SubResource("FloorMaterial")
+
+[node name="BackWall" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2, -10)
+mesh = SubResource("WallMesh")
+surface_material_override/0 = SubResource("WallMaterial")
+
+[node name="BookshelfLeft" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -5, 1.5, -9.5)
+mesh = SubResource("ShelfMesh")
+surface_material_override/0 = SubResource("ShelfMaterial")
+
+[node name="BookshelfRight" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5, 1.5, -9.5)
+mesh = SubResource("ShelfMesh")
+surface_material_override/0 = SubResource("ShelfMaterial")
+
+[node name="PlayerStart" type="Marker3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2, 1, 3)
+
+[node name="Sintia" type="CharacterBody3D" parent="." groups=["player"]]
+script = ExtResource("1_sintia_script")
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2, 1, 0)
+
+[node name="CollisionShape" type="CollisionShape3D" parent="Sintia"]
+shape = SubResource("CapsuleShape3D_1")
+
+[node name="MeshInstance3D" type="MeshInstance3D" parent="Sintia"]
+mesh = SubResource("PlayerMesh")
+surface_material_override/0 = SubResource("PlayerMaterial")
+
+[node name="Camera3D" type="Camera3D" parent="Sintia"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.5, 4.5)
+rotation = Vector3(-0.18, 0, 0)
+current = true
+
+[node name="DirectionalLight" type="DirectionalLight3D" parent="."]
+transform = Transform3D(0.57735, -0.57735, -0.57735, 0.0, 0.7071, 0.7071, 0.0, 0.7071, -0.7071, 0, 5, 0)
+
+[node name="Elias" type="Area3D" parent="." groups=["interactable"]]
+script = ExtResource("3_elias_script")
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2, 1, -3)
+
+[node name="CollisionShape" type="CollisionShape3D" parent="Elias"]
+shape = SubResource("SphereShape3D_1")
+
+[node name="MeshInstance3D" type="MeshInstance3D" parent="Elias"]
+mesh = SubResource("EliasMesh")
+surface_material_override/0 = SubResource("EliasMaterial")
+
+[node name="InteractionPrompt" type="Label3D" parent="Elias"]
+text = "E - Investigar Elias"
+visible = false
+
+[node name="EthicsSystem" type="Node" parent="." groups=["ethics"]]
+script = ExtResource("2_ethics_script")
+
+[node name="SyncAnalysisMode" type="Node" parent="." groups=["sync_analysis"]]
+script = ExtResource("4_sync_script")
+
+[node name="DialogueUI" parent="." instance=ExtResource("5_dialogue")]
+
+[node name="SyncHUD" parent="." instance=ExtResource("6_sync_hud")]
+
+[node name="CircuitPuzzleUI" parent="." instance=ExtResource("7_circuit_puzzle")]
+
+[node name="TouchControls" parent="." instance=ExtResource("11_touch")]
+
+[node name="ObjectiveHUD" parent="." instance=ExtResource("12_objective")]
+objective = "BIBLIOTECA  •  Investigue Elias e repare o painel de energia"
+
+[node name="CircuitBreakerPanel" type="Area3D" parent="." groups=["interactable"]]
+script = ExtResource("9_breaker_script")
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1, 1, -3)
+
+[node name="CollisionShape" type="CollisionShape3D" parent="CircuitBreakerPanel"]
+shape = SubResource("BoxShape3D_1")
+
+[node name="MeshInstance3D" type="MeshInstance3D" parent="CircuitBreakerPanel"]
+mesh = SubResource("PanelMesh")
+surface_material_override/0 = SubResource("PanelMaterial")
+
+[node name="InteractionPrompt" type="Label3D" parent="CircuitBreakerPanel"]
+text = "E - Acessar Painel de Disjuntores"
+visible = false
+
+[node name="AmbientLight" type="WorldEnvironment" parent="."]
+environment = SubResource("Environment_1")

@@ -1,0 +1,10 @@
+[gd_scene load_steps=4 format=3 uid="uid://game_manager"]
+
+[ext_resource path="res://Assets/Scripts/GameManager.gd" type="Script" id="1_gm_script"]
+[ext_resource path="res://Assets/Scenes/Library.tscn" type="PackedScene" id="2_library"]
+[ext_resource path="res://Assets/Scenes/MetroStation.tscn" type="PackedScene" id="3_metro"]
+
+[node name="GameManager" type="Node"]
+script = ExtResource("1_gm_script")
+library_scene = ExtResource("2_library")
+metro_scene = ExtResource("3_metro")
