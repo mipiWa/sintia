@@ -1,0 +1,83 @@
+name: CI — Sintia
+
+on:
+  push:
+    branches: [main, develop]
+  pull_request:
+    branches: [main, develop]
+
+env:
+  GODOT_VERSION: 4.8
+
+jobs:
+  build-android-debug:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Godot 4.8
+        uses: xarrot/setup-godot@v2
+        with:
+          version: 4.8
+
+      - name: Setup Android SDK/NDK/JDK
+        uses: android-actions/setup-android@v4
+        with:
+          api-level: 34
+          build-tools: 34.0.0
+          ndk: r27c
+          jdk: 17
+
+      - name: Configure Godot Android paths
+        run: |
+          echo "SDK_DIR=$ANDROID_SDK_ROOT" >> $GITHUB_ENV
+          echo "JAVA_HOME=$JAVA_HOME_17_X64" >> $GITHUB_ENV
+
+      - name: Build debug APK
+        run: |
+          godot --headless --path . --export-debug Android ./build/Sintia_debug.apk
+
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: sintia-debug-apk
+          path: build/Sintia_debug.apk
+
+  run-smoke-tests:
+    runs-on: windows-latest
+    needs: build-android-debug
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Godot 4.8
+        uses: xarrot/setup-godot@v2
+        with:
+          version: 4.8
+
+      - name: Run smoke test (headless)
+        run: |
+          godot --headless --path . --quit-after 180 res://tests/Smoke.tscn
+
+      - name: Upload smoke test log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: smoke-test-log
+          path: |
+            ~/.godot/*.log
+            build/*.log
+
+  lint-scripts:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Check GDScript syntax (grep for obvious issues)
+        run: |
+          if grep -rn "TODO\|FIXME\|BUG\|HACK" Assets/Scripts/ Docs/ --include="*.gd" --include="*.md"; then
+            echo "::warning::Found TODO/FIXME/BUG markers — review before merge"
+          fi
+          echo "Lint step completed."

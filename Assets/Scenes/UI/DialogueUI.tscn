@@ -54,5 +54,3 @@ visible = false
 [node name="CloseButton" type="Button" parent="DialoguePanel"]
 text = "Fechar"
 visible = false
-
-[connection signal="pressed" from="CloseButton" to="." method="close_dialogue"]

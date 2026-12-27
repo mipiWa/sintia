@@ -1,30 +1,44 @@
 extends CharacterBody3D
 
-# Mira — Androide de segurança série S-9
-# Antagonista que persegue Sintia acreditando que ela causou o Colapso
-# Perseguição scriptada: Mira aparece, persegue Sintia, e se aproxima demais, o jogo entra em estado de evasão
+# Mira — Androide de segurança série S-9.
+# Patrulha por waypoints (nós filhos de PatrolPath), detecção com linha de
+# visão (raycast), estados patrol/chase/suspicion, ataque com recarga.
 
 @export var chase_speed := 6.0
 @export var patrol_speed := 3.0
 @export var detection_range := 8.0
 @export var attack_range := 1.5
 @export var chase_duration := 10.0  # segundos de perseguição antes de desistir
+@export var suspicion_duration := 5.0  # segundos investigando o último local
+@export var waypoints_path: NodePath = "PatrolPath"
 
-var state: String = "patrol"  # patrol / chase / lost
+var state := "patrol"  # patrol / chase / suspicion
 var target: Node3D = null
-var chase_timer: float = 0.0
-var patrol_path: Array[Vector3] = []
-var patrol_index: int = 0
-var attack_cooldown: float = 0.0
+var chase_timer := 0.0
+var suspicion_timer := 0.0
+var patrol_points: Array[Vector3] = []
+var patrol_index := 0
+var attack_cooldown := 0.0
+var last_seen := Vector3.ZERO
 
 signal mira_spotted()
 signal mira_lost()
 signal mira_attacked()
 
 func _ready() -> void:
-	target = get_tree().get_first_node_in_group("player") as Node3D
-	state = "patrol"
+	_load_waypoints()
 	print("Mira inicializada. Estado: patrulha.")
+
+func _load_waypoints() -> void:
+	var path_node := get_node_or_null(waypoints_path)
+	if path_node:
+		for child in path_node.get_children():
+			var marker := child as Node3D
+			if marker:
+				patrol_points.append(marker.global_position)
+	if patrol_points.is_empty():
+		# Fallback: patrulha em torno da posição atual
+		patrol_points = [global_position, global_position + Vector3(5, 0, 0)]
 
 func _physics_process(delta: float) -> void:
 	attack_cooldown = maxf(0.0, attack_cooldown - delta)
@@ -32,53 +46,89 @@ func _physics_process(delta: float) -> void:
 		target = get_tree().get_first_node_in_group("player") as Node3D
 		if not target:
 			return
-
 	var distance := global_position.distance_to(target.global_position)
-
+	var sees_player := distance <= detection_range and _has_line_of_sight()
 	match state:
 		"patrol":
-			_patrol(delta)
-			if distance < detection_range:
-				state = "chase"
-				mira_spotted.emit()
-				print("Mira avistou Sintia! Iniciando perseguição.")
-
+			_follow_patrol()
+			if sees_player:
+				_start_chase()
 		"chase":
-			_chase(delta)
 			chase_timer += delta
-			if chase_timer >= chase_duration:
-				state = "lost"
-				chase_timer = 0
+			if sees_player:
+				last_seen = target.global_position
+				chase_timer = 0.0
+			_move_toward(target.global_position, chase_speed)
+			if distance <= attack_range and attack_cooldown <= 0.0:
+				_attack()
+			elif chase_timer >= chase_duration:
+				state = "suspicion"
+				suspicion_timer = 0.0
 				mira_lost.emit()
-				print("Mira perdeu o rastro de Sintia.")
-			elif distance < attack_range and attack_cooldown <= 0.0:
-				attack_cooldown = 1.5
-				mira_attacked.emit()
-				print("Mira atacou Sintia!")
-				if target.has_method("take_damage"):
-					target.take_damage(20)
+				_emit_bus_lost()
+				print("Mira perdeu o rastro. Investigando o último local.")
+		"suspicion":
+			suspicion_timer += delta
+			_move_toward(last_seen, patrol_speed)
+			if sees_player:
+				_start_chase()
+			elif suspicion_timer >= suspicion_duration:
+				state = "patrol"
+				print("Mira voltou à patrulha.")
 
-		"lost":
-			_patrol(delta)
-			if distance < detection_range:
-				state = "chase"
-				chase_timer = 0
+func _start_chase() -> void:
+	state = "chase"
+	chase_timer = 0.0
+	last_seen = target.global_position
+	mira_spotted.emit()
+	var bus := get_node_or_null("/root/EventBus")
+	if bus:
+		bus.emit_mira_spotted()
+	print("Mira avistou Sintia! Iniciando perseguição.")
 
-func _patrol(delta: float) -> void:
-	velocity = Vector3.ZERO
-	var direction := Vector3(1, 0, 0)  # patrulha simples em linha reta
-	velocity.x = direction.x * patrol_speed
-	velocity.z = direction.z * patrol_speed
+func _attack() -> void:
+	attack_cooldown = 1.5
+	mira_attacked.emit()
+	var bus := get_node_or_null("/root/EventBus")
+	if bus:
+		bus.emit_mira_attacked()
+	if target and target.has_method("take_damage"):
+		target.take_damage(20)
+	print("Mira atacou Sintia!")
+
+func _emit_bus_lost() -> void:
+	var bus := get_node_or_null("/root/EventBus")
+	if bus:
+		bus.emit_mira_lost()
+
+func _has_line_of_sight() -> bool:
+	var space := get_world_3d().direct_space_state
+	var query := PhysicsRayQueryParameters3D.create(global_position, target.global_position)
+	var exclude: Array[RID] = [get_rid()]
+	query.exclude = exclude
+	query.collide_with_areas = false
+	var hit := space.intersect_ray(query)
+	if hit.is_empty():
+		return false
+	return hit.get("collider") == target
+
+func _follow_patrol() -> void:
+	if patrol_points.is_empty():
+		return
+	var goal := patrol_points[patrol_index]
+	_move_toward(goal, patrol_speed)
+	if global_position.distance_to(goal) < 0.5:
+		patrol_index = (patrol_index + 1) % patrol_points.size()
+
+func _move_toward(goal: Vector3, speed: float) -> void:
+	var offset := goal - global_position
+	offset.y = 0.0
+	if offset.length() > 0.05:
+		velocity = offset.normalized() * speed
+		look_at(Vector3(goal.x, global_position.y, goal.z), Vector3.UP)
+	else:
+		velocity = Vector3.ZERO
 	move_and_slide()
-
-func _chase(delta: float) -> void:
-	var direction := (target.global_position - global_position).normalized()
-	velocity.x = direction.x * chase_speed
-	velocity.z = direction.z * chase_speed
-	move_and_slide()
-
-	# Olhar para o jogador
-	look_at(target.global_position, Vector3(0, 1, 0))
 
 func is_chasing() -> bool:
 	return state == "chase"

@@ -1,0 +1,30 @@
+[gd_scene load_steps=3 format=3]
+
+[sub_resource type="CapsuleMesh" id="BodyMesh"]
+radius = 0.3
+height = 1.4
+
+[sub_resource type="SphereMesh" id="HeadMesh"]
+radius = 0.25
+
+[sub_resource type="StandardMaterial3D" id="BodyMaterial"]
+albedo_color = Color(0.65, 0.25, 0.25, 1)
+
+[sub_resource type="StandardMaterial3D" id="HeadMaterial"]
+albedo_color = Color(0.95, 0.8, 0.7, 1)
+
+[node name="Elias" type="Area3D"]
+script = ExtResource("res://Assets/Scripts/EliasBody.gd")
+
+[node name="Body" type="MeshInstance3D" parent="Elias"]
+mesh = SubResource("BodyMesh")
+surface_material_override/0 = SubResource("BodyMaterial")
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.7, 0)
+
+[node name="Head" type="MeshInstance3D" parent="Elias"]
+mesh = SubResource("HeadMesh")
+surface_material_override/0 = SubResource("HeadMaterial")
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.7, 0)
+
+[node name="CollisionShape" type="CollisionShape3D" parent="Elias"]
+shape = SubResource("HeadMesh")

@@ -1,7 +1,10 @@
 extends Node
 
-# Gerenciador global do jogo — controla transições de cenas, estado do jogador
-# e persistência de escolhas entre atos
+# Gerenciador global do jogo — AUTOLOAD
+# Transições de cena, estado do jogador e persistência entre atos.
+# FASE 0: change_scene_to_packed (deferred), save versão 2, game_over,
+# reset_game e modo de teste (smoke_test_mode) para o smoke test dirigir
+# a Library sem trocar de cena.
 
 var current_act: int = 1
 var player_choices: Array[Dictionary] = []
@@ -9,37 +12,48 @@ var ethics_cracks: int = 0
 var directives: Array[bool] = [true, true, true, true, true]
 var memory_fragments_collected: Array[String] = []
 var save_path := "user://savegame.json"
+var smoke_test_mode := false
+const SAVE_VERSION: int = 2
 
 @export var library_scene: PackedScene
 @export var metro_scene: PackedScene
 
-var _current_scene: Node = null
+var current_scene_name: String = ""
 
 signal act_changed(act_number: int)
 signal scene_changed(scene_name: String)
+signal game_over(reason: String)
 
 func _ready() -> void:
 	_load_game()
-	print("GameManager inicializado. Ato atual: ", current_act)
+	print("GameManager (autoload) inicializado. Ato atual: ", current_act)
+
+# --- Transições de cena ---
 
 func load_scene(scene: PackedScene) -> void:
-	if _current_scene:
-		_current_scene.queue_free()
-	_current_scene = scene.instantiate()
-	add_child(_current_scene)
-	scene_changed.emit(_current_scene.name)
-	print("Cena carregada: ", _current_scene.name)
+	current_scene_name = scene.resource_path
+	get_tree().call_deferred("change_scene_to_packed", scene)
+	scene_changed.emit(current_scene_name)
+	print("Cena carregada: ", current_scene_name)
 
 func load_library() -> void:
+	if not library_scene:
+		push_error("GameManager: library_scene não configurado no inspetor.")
+		return
 	load_scene(library_scene)
 	current_act = 1
 	act_changed.emit(1)
 
 func load_metro() -> void:
+	if not metro_scene:
+		push_error("GameManager: metro_scene não configurado no inspetor.")
+		return
 	load_scene(metro_scene)
 	current_act = 2
 	act_changed.emit(2)
 	_save_game()
+
+# --- Persistência ---
 
 func record_choice(choice_type: String, context: String) -> void:
 	player_choices.append({
@@ -73,7 +87,7 @@ func _save_game() -> void:
 		push_error("Falha ao salvar jogo: " + str(FileAccess.get_open_error()))
 		return
 	file.store_string(JSON.stringify({
-		"version": 1,
+		"version": SAVE_VERSION,
 		"current_act": current_act,
 		"player_choices": player_choices,
 		"ethics_cracks": ethics_cracks,
@@ -88,7 +102,7 @@ func _load_game() -> void:
 	if file == null:
 		return
 	var parsed: Variant = JSON.parse_string(file.get_as_text())
-	if not parsed is Dictionary or parsed.get("version", 0) != 1:
+	if not parsed is Dictionary or parsed.get("version", 0) != SAVE_VERSION:
 		push_warning("Save incompatível ou corrompido; iniciando novo jogo.")
 		return
 	current_act = int(parsed.get("current_act", 1))
@@ -100,9 +114,25 @@ func _load_game() -> void:
 		for i in directives.size():
 			directives[i] = bool(saved_directives[i])
 
+func reset_game() -> void:
+	current_act = 1
+	player_choices.clear()
+	ethics_cracks = 0
+	directives = [true, true, true, true, true]
+	memory_fragments_collected.clear()
+	var save_file := ProjectSettings.globalize_path(save_path)
+	if FileAccess.file_exists(save_file):
+		DirAccess.remove_absolute(save_file)
+	print("Jogo resetado.")
+
 func get_choice_count(choice_type: String) -> int:
 	var count := 0
 	for choice in player_choices:
 		if choice.get("type") == choice_type:
 			count += 1
 	return count
+
+func trigger_game_over(reason: String) -> void:
+	print("GAME OVER: ", reason)
+	game_over.emit(reason)
+	_save_game()

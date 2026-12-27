@@ -136,9 +136,6 @@ surface_material_override/0 = SubResource("EliasMaterial")
 text = "E - Investigar Elias"
 visible = false
 
-[node name="EthicsSystem" type="Node" parent="." groups=["ethics"]]
-script = ExtResource("2_ethics_script")
-
 [node name="SyncAnalysisMode" type="Node" parent="." groups=["sync_analysis"]]
 script = ExtResource("4_sync_script")
 
